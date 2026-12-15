@@ -54,8 +54,8 @@
 <script>
   // ===== 설정 [ ] =====
   const LIFF_ID = '2013197034-jxOzJY8f';                       // LIFF ID
-  const API_URL = 'https://script.google.com/macros/s/AKfycbxOKg7XqnvMnYVPxNAq1-Td9eqz60QoBqvgnjLTCiOY4nAtUrX83FjB7nCssX8G00NK/exec;
-  
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxOKg7XqnvMnYVPxNAq1-Td9eqz60QoBqvgnjLTCiOY4nAtUrX83FjB7nCssX8G00NK/exec'; // Apps Script 웹 앱 URL
+
   const app = document.getElementById('app');
   let profile = null;
   let clockTimer = null;
@@ -69,12 +69,19 @@
     app.innerHTML = '<div class="msg">' + html + '</div>';
   }
 
-  async function api(action) {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: action, idToken: liff.getIDToken() }),
+  // Apps Script는 JSONP(GET)로 호출 — 브라우저의 교차 출처(CORS) 제한을 피함
+  function api(action) {
+    return new Promise((resolve, reject) => {
+      const cb = '__omikuji_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+      const sc = document.createElement('script');
+      const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 20000);
+      function cleanup() { clearTimeout(timer); delete window[cb]; sc.remove(); }
+      window[cb] = (d) => { cleanup(); resolve(d); };
+      sc.onerror = () => { cleanup(); reject(new Error('script load error')); };
+      sc.src = API_URL + '?callback=' + cb + '&action=' + encodeURIComponent(action)
+        + '&idToken=' + encodeURIComponent(liff.getIDToken() || '') + '&t=' + Date.now();
+      document.head.appendChild(sc);
     });
-    return res.json();
   }
 
   function whoHtml() {
@@ -153,15 +160,7 @@
       step = 'getIDToken';
       if (!liff.getIDToken()) throw new Error('IDトークンがありません（LIFFのScopeにopenidが必要）');
       step = 'API通信';
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'get', idToken: liff.getIDToken() }),
-      });
-      step = 'API応答 ' + res.status;
-      const text = await res.text();
-      let d;
-      try { d = JSON.parse(text); } catch (e) { throw new Error('JSONではない応答: ' + text.slice(0, 120)); }
-      render(d);
+      render(await api('get'));
     } catch (e) {
       showMsg('読み込みに失敗しました。<br>LINEアプリで開き直してください。'
         + '<div style="margin-top:14px;font-size:12px;color:#94A3B8;word-break:break-all">[' + esc(step) + '] '

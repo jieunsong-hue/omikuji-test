@@ -53,9 +53,9 @@
 
 <script>
   // ===== 설정 [ ] =====
-    const LIFF_ID = '2013197034-jxOzJY8f';
-  const API_URL = 'https://script.google.com/macros/s/…/exec';
-  
+  const LIFF_ID = '2013197034-jxOzJY8f';                       // LIFF ID
+  const API_URL = 'https://script.google.com/macros/s/xxxx/exec'; // Apps Script 웹 앱 URL
+
   const app = document.getElementById('app');
   let profile = null;
   let clockTimer = null;
@@ -141,16 +141,31 @@
   };
 
   (async () => {
+    let step = 'liff.init';
     try {
       await liff.init({ liffId: LIFF_ID });
       if (!liff.isInClient()) {
         return showMsg('このクーポンは<b>LINEアプリ</b>で開いてください。');
       }
       if (!liff.isLoggedIn()) { liff.login(); return; }
+      step = 'getProfile';
       try { profile = await liff.getProfile(); } catch (e) { profile = null; }
-      render(await api('get'));
+      step = 'getIDToken';
+      if (!liff.getIDToken()) throw new Error('IDトークンがありません（LIFFのScopeにopenidが必要）');
+      step = 'API通信';
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'get', idToken: liff.getIDToken() }),
+      });
+      step = 'API応答 ' + res.status;
+      const text = await res.text();
+      let d;
+      try { d = JSON.parse(text); } catch (e) { throw new Error('JSONではない応答: ' + text.slice(0, 120)); }
+      render(d);
     } catch (e) {
-      showMsg('読み込みに失敗しました。<br>LINEアプリで開き直してください。');
+      showMsg('読み込みに失敗しました。<br>LINEアプリで開き直してください。'
+        + '<div style="margin-top:14px;font-size:12px;color:#94A3B8;word-break:break-all">[' + esc(step) + '] '
+        + esc(e && (e.message || e)) + '</div>');
     }
   })();
 </script>

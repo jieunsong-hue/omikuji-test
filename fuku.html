@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>新春福袋｜レディヤング薬局</title>
+<script>
+  // 予約フォームへ移動するだけの場合（mode 指定なし）は、デザイン画面を出さずに白い画面で待つ
+  if (!/(^|[?&])mode=|mode%3D/.test(location.search)) document.documentElement.className = 'entry';
+</script>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
   :root { --red:#C8172B; --red2:#A81223; --wine:#7A2430; --brown:#5A3A2E; --label:#8A5A4A; --ink:#3B2A22;
@@ -63,9 +67,16 @@
   .modal .btn { font-size:17px; padding:14px 10px; min-height:50px; }
   .row { display:flex; gap:10px; }
   .row .btn { flex:1; }
+  html.entry body { background:#fff; }
+  html.entry .top, html.entry .wrap { display:none; }
+  .spin { display:none; }
+  html.entry .spin { display:block; position:fixed; left:50%; top:45%; width:28px; height:28px; margin:-14px 0 0 -14px;
+    border:3px solid #E5E7EB; border-top-color:#9CA3AF; border-radius:50%; animation:rot .8s linear infinite; }
+  @keyframes rot { to { transform:rotate(360deg) } }
 </style>
 </head>
 <body>
+<div class="spin"></div>
 <div class="top">
   <div class="brand">レディヤング薬局<i>｜</i>LINE友だち限定 新春福袋</div>
   <img class="hero" src="fuku_header.jpg" alt="">
@@ -100,7 +111,7 @@
     if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
     app.innerHTML = html;
   }
-  function showMsg(html) { show('<div class="card"><div class="msg">' + html + '</div></div>'); }
+  function showMsg(html) { document.documentElement.className = ''; show('<div class="card"><div class="msg">' + html + '</div></div>'); }
 
   // Apps Script は JSONP(GET) で呼ぶ（CORS 回避）
   function api(params) {
@@ -239,7 +250,6 @@
 
   // ----- 予約フォームへ -----
   async function entryMode() {
-    showMsg('ご予約フォームを準備しています…');
     const d = await api({ action: 'start' });
     if (!d.ok || !d.formUrl) return showMsg(errorText(d.error));
     location.replace(d.formUrl);

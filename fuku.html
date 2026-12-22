@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>新春福袋｜レディヤング薬局</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root { --blue:#014AD4; --navy:#002875; --red:#C0262D; --green:#06C755; --gray:#64748B; --bg:#E3F2FF; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background:var(--bg); color:#1F2937; }
+  .wrap { max-width:440px; margin:0 auto; padding:20px 16px 40px; }
+  .brand { text-align:center; font-size:13px; color:var(--gray); margin-bottom:12px; }
+  .card { background:#fff; border-radius:20px; padding:22px 20px; box-shadow:0 4px 18px rgba(0,40,117,.08); margin-bottom:14px; }
+  h1 { font-size:20px; color:var(--navy); margin:0 0 6px; }
+  .sub { font-size:13px; color:var(--gray); margin:0 0 14px; line-height:1.6; }
+  dl { margin:0; display:grid; grid-template-columns:76px 1fr; row-gap:8px; font-size:15px; }
+  dt { color:var(--gray); font-size:13px; padding-top:2px; }
+  dd { margin:0; line-height:1.5; word-break:break-word; }
+  .code { font-size:26px; font-weight:800; letter-spacing:.08em; color:var(--navy); text-align:center; background:#EEF4FC; border-radius:12px; padding:10px; margin:4px 0 14px; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; }
+  .badge.res { background:#E8F0FE; color:var(--blue); }
+  .badge.done { background:#DCFCE7; color:#166534; }
+  .live { display:flex; align-items:center; justify-content:center; gap:8px; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--navy); background:#EEF4FC; border-radius:12px; padding:10px; margin:14px 0; }
+  .dot { width:12px; height:12px; border-radius:50%; background:var(--green); animation:pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { transform:scale(.7); opacity:.5 } 50% { transform:scale(1.2); opacity:1 } }
+  .btn { display:block; width:100%; border:0; border-radius:14px; padding:16px; font-size:17px; font-weight:700; color:#fff; background:var(--blue); min-height:52px; }
+  .btn:disabled { background:#9CA3AF; }
+  .ghost { background:#E5E7EB; color:#1F2937; }
+  .stamp { display:inline-block; border:4px solid var(--red); color:var(--red); font-size:26px; font-weight:900; padding:6px 18px; border-radius:10px; transform:rotate(-6deg); margin:8px 0; }
+  .center { text-align:center; }
+  .coupon { font-size:32px; white-space:nowrap; font-weight:900; color:var(--red); margin:8px 0; }
+  .info { font-size:13px; line-height:1.7; background:#FFF7E6; color:#5C4400; border-radius:12px; padding:12px 14px; margin-top:14px; }
+  .note { font-size:12px; color:var(--gray); line-height:1.6; margin-top:14px; }
+  .msg { font-size:16px; line-height:1.8; padding:12px 4px; text-align:center; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; padding:24px; }
+  .modal.on { display:flex; }
+  .modal .box { background:#fff; border-radius:18px; padding:22px; max-width:360px; width:100%; text-align:center; }
+  .modal p { font-size:16px; line-height:1.6; margin:0 0 18px; }
+  .row { display:flex; gap:10px; }
+  .row .btn { flex:1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">レディヤング薬局 ｜ LINE友だち限定 新春福袋</div>
+  <div id="app"><div class="card"><div class="msg">読み込み中…</div></div></div>
+</div>
+
+<div class="modal" id="confirm">
+  <div class="box">
+    <p id="confirmText"></p>
+    <div class="row">
+      <button class="btn ghost" id="cancelBtn">戻る</button>
+      <button class="btn" id="okBtn">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== 설정 [ ] =====
+  const LIFF_ID = '2013197034-TwRqTEwM';          // LINE Developers で作成した LIFF ID
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxYeW2pO7gDXzL00ujwnOeMcYHnZrKJqAv9T6E0Rys8KfuiLfmdRRQmqngSRKN1e2bM/exec';   // 「デプロイ」で発行された /exec の URL
+
+  const app = document.getElementById('app');
+  let clockTimer = null;
+  let onOk = null;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  }
+  function show(html) {
+    if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+    app.innerHTML = html;
+  }
+  function showMsg(html) { show('<div class="card"><div class="msg">' + html + '</div></div>'); }
+
+  // Apps Script は JSONP(GET) で呼ぶ（CORS 回避）
+  function api(params) {
+    return new Promise((resolve, reject) => {
+      const cb = '__fuku_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+      const sc = document.createElement('script');
+      const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 25000);
+      function cleanup() { clearTimeout(timer); delete window[cb]; sc.remove(); }
+      window[cb] = (d) => { cleanup(); resolve(d); };
+      sc.onerror = () => { cleanup(); reject(new Error('script load error')); };
+      const q = Object.keys(params).map(k => k + '=' + encodeURIComponent(params[k])).join('&');
+      sc.src = API_URL + '?callback=' + cb + '&' + q
+        + '&idToken=' + encodeURIComponent(liff.getIDToken() || '') + '&t=' + Date.now();
+      document.head.appendChild(sc);
+    });
+  }
+
+  function errorText(code) {
+    return ({
+      AUTH: '確認できませんでした。<br>LINEアプリで開き直してください。',
+      NOT_FOUND: 'ご予約が見つかりませんでした。',
+      NOT_OWNER: 'このLINEアカウントのご予約ではありません。<br>ご予約された<b>ご本人様のLINE</b>で開いてください。',
+    })[code] || 'エラーが発生しました。<br>時間をおいて開き直してください。';
+  }
+
+  function confirmBox(text, okLabel, fn) {
+    document.getElementById('confirmText').innerHTML = text;
+    document.getElementById('okBtn').textContent = okLabel;
+    onOk = fn;
+    document.getElementById('confirm').classList.add('on');
+  }
+  document.getElementById('cancelBtn').onclick = () => document.getElementById('confirm').classList.remove('on');
+  document.getElementById('okBtn').onclick = async () => {
+    const ok = document.getElementById('okBtn');
+    ok.disabled = true;
+    try { if (onOk) await onOk(); }
+    finally { ok.disabled = false; document.getElementById('confirm').classList.remove('on'); }
+  };
+
+  function startClock() {
+    const el = document.getElementById('clock');
+    if (!el) return;
+    const tick = () => { el.textContent = new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Seoul', hour12: false }); };
+    tick();
+    clockTimer = setInterval(tick, 1000);
+  }
+
+  // ----- 予約カード -----
+  function resvCard(it, withButton) {
+    const picked = it.status === 'picked';
+    let h = '<div class="card">'
+      + '<div class="center"><span class="badge ' + (picked ? 'done">受け取り済み' : 'res">ご予約済み') + '</span></div>'
+      + '<div class="code">' + esc(it.code || '-') + '</div>'
+      + '<dl>'
+      + '<dt>お名前</dt><dd>' + esc(it.name) + ' 様</dd>'
+      + '<dt>店舗</dt><dd>' + esc(it.store) + '</dd>'
+      + '<dt>ご来店</dt><dd>' + esc(it.date) + ' ' + esc(it.time || '') + '</dd>'
+      + '<dt>福袋</dt><dd>' + it.bags.map(esc).join('<br>') + '</dd>'
+      + '</dl>';
+    if (picked) {
+      h += '<div class="center"><div class="stamp">受け取り済み</div><div class="note">' + esc(it.pickedAt) + '</div></div>';
+      if (it.couponId) h += '<div class="info">10％OFFクーポンをLINEでお送りしました。</div>';
+    } else if (withButton) {
+      h += '<div class="live"><span class="dot"></span><span id="clock"></span></div>';
+      if (it.canPickup) {
+        h += '<button class="btn" id="pickBtn">受け取り完了</button>'
+          + '<div class="note">・店頭でお支払い後、<b>スタッフの前で</b>押してください。<br>・押すと元に戻せません。</div>';
+      } else {
+        h += '<button class="btn" disabled>受け取り完了</button>'
+          + '<div class="info">お受け取りは<b>2027年1月1日〜1月31日</b>です。<br>ご来店時にこの画面をスタッフにお見せください。</div>';
+      }
+      if (it.has3) h += '<div class="note">③ハリツヤ美肌福袋をお受け取り後、LINEに10％OFFクーポンをお送りします。</div>';
+    }
+    return h + '</div>';
+  }
+
+  async function pickupMode(r) {
+    const d = await api(r ? { action: 'resv', r } : { action: 'list' });
+    if (!d.ok) return showMsg(errorText(d.error));
+    if (!r) {
+      if (!d.items.length) return showMsg('このLINEアカウントのご予約はありません。<br>LINEのメニューからご予約いただいた方のみ表示されます。');
+      show('<h1 style="text-align:center;margin-bottom:12px">ご予約一覧</h1>' + d.items.map((it, i) =>
+        resvCard(it, false).replace(/<\/div>$/, '<button class="btn" data-r="' + esc(it.r) + '" style="margin-top:14px">受け取り画面を開く</button></div>')).join(''));
+      app.querySelectorAll('button[data-r]').forEach(b => { b.onclick = () => { location.href = '?mode=pickup&r=' + encodeURIComponent(b.dataset.r); }; });
+      return;
+    }
+    renderResv(d.item);
+  }
+
+  function renderResv(it) {
+    show(resvCard(it, true));
+    startClock();
+    const b = document.getElementById('pickBtn');
+    if (b) b.onclick = () => confirmBox('<b>スタッフの前で押してください。</b><br>押すと元に戻せません。<br>受け取り完了にしますか？', '受け取り完了', async () => {
+      try {
+        const d = await api({ action: 'pickup', r: it.r });
+        if (!d.ok) return d.item ? renderResv(d.item) : showMsg(errorText(d.error));
+        renderResv(d.item);
+      } catch (e) { showMsg('通信エラーが発生しました。<br>もう一度開き直してください。'); }
+    });
+  }
+
+  // ----- クーポン -----
+  async function couponMode(c) {
+    const d = await api({ action: 'coupon', c });
+    if (!d.ok) return showMsg(d.error === 'NOT_FOUND' ? 'このLINEアカウントのクーポンはありません。' : errorText(d.error));
+    renderCoupon(c, d.coupon);
+  }
+  function renderCoupon(c, cp) {
+    let h = '<div class="card center">'
+      + '<div class="sub" style="margin:0">' + esc(cp.note) + '</div>'
+      + '<div class="coupon">' + esc(cp.title) + '</div>'
+      + '<div style="font-weight:700">' + esc(cp.name) + ' 様</div>';
+    if (cp.status === 'used') {
+      h += '<div class="stamp">使用済み</div><div class="note">使用日時：' + esc(cp.usedAt) + '</div>';
+    } else if (cp.status === 'expired') {
+      h += '<div class="stamp">期限切れ</div>';
+    } else {
+      h += (cp.end ? '<div class="note">有効期限：' + esc(cp.end.replace(/-/g, '/')) + 'まで ・ お一人様1回</div>' : '<div class="note">お一人様1回</div>')
+        + '<div class="live"><span class="dot"></span><span id="clock"></span></div>'
+        + '<button class="btn" id="useBtn">使用する</button>';
+    }
+    h += '<div class="note" style="text-align:left">・ご本人様のLINEでのみ有効です。転送・スクリーンショットは無効です。<br>・「使用する」は店頭でスタッフの前で押してください。</div></div>';
+    show(h);
+    startClock();
+    const b = document.getElementById('useBtn');
+    if (b) b.onclick = () => confirmBox('<b>スタッフの前で押してください。</b><br>使用すると元に戻せません。<br>クーポンを使用しますか？', '使用する', async () => {
+      try {
+        const d = await api({ action: 'use', c });
+        if (!d.ok) return showMsg(errorText(d.error));
+        renderCoupon(c, d.coupon);
+      } catch (e) { showMsg('通信エラーが発生しました。<br>もう一度開き直してください。'); }
+    });
+  }
+
+  // ----- 予約フォームへ -----
+  async function entryMode() {
+    showMsg('ご予約フォームを準備しています…');
+    const d = await api({ action: 'start' });
+    if (!d.ok || !d.formUrl) return showMsg(errorText(d.error));
+    location.replace(d.formUrl);
+  }
+
+  (async () => {
+    let step = 'liff.init';
+    try {
+      await liff.init({ liffId: LIFF_ID });
+      if (!liff.isInClient()) return showMsg('この画面は<b>LINEアプリ</b>で開いてください。');
+      if (!liff.isLoggedIn()) { liff.login(); return; }
+      step = 'getIDToken';
+      if (!liff.getIDToken()) throw new Error('IDトークンがありません（LIFFのScopeにopenidが必要）');
+      const q = new URLSearchParams(location.search);
+      step = 'API通信';
+      const mode = q.get('mode');
+      if (mode === 'pickup') await pickupMode(q.get('r') || '');
+      else if (mode === 'coupon') await couponMode(q.get('c') || '');
+      else await entryMode();
+    } catch (e) {
+      showMsg('読み込みに失敗しました。<br>LINEアプリで開き直してください。'
+        + '<div style="margin-top:14px;font-size:12px;color:#94A3B8;word-break:break-all">[' + esc(step) + '] '
+        + esc(e && (e.message || e)) + '</div>');
+    }
+  })();
+</script>
+</body>
+</html>

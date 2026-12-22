@@ -178,7 +178,7 @@
 
   // ----- クーポン -----
   async function couponMode(c) {
-    const d = await api({ action: 'coupon', c });
+    const d = await api({ action: 'coupon', cid: c });
     if (!d.ok) return showMsg(d.error === 'NOT_FOUND' ? 'このLINEアカウントのクーポンはありません。' : errorText(d.error));
     renderCoupon(c, d.coupon);
   }
@@ -192,17 +192,17 @@
     } else if (cp.status === 'expired') {
       h += '<div class="stamp">期限切れ</div>';
     } else {
-      h += (cp.end ? '<div class="note">有効期限：' + esc(cp.end.replace(/-/g, '/')) + 'まで ・ お一人様1回</div>' : '<div class="note">お一人様1回</div>')
-        + '<div class="live"><span class="dot"></span><span id="clock"></span></div>'
+      h += '<div class="live"><span class="dot"></span><span id="clock"></span></div>'
         + '<button class="btn" id="useBtn">使用する</button>';
     }
+    if (cp.terms && cp.terms.length) h += '<div class="note" style="text-align:left;margin-top:14px"><b>10％OFFクーポンについて</b><br>' + cp.terms.map(t => '・' + esc(t)).join('<br>') + '</div>';
     h += '<div class="note" style="text-align:left">・ご本人様のLINEでのみ有効です。転送・スクリーンショットは無効です。<br>・「使用する」は店頭でスタッフの前で押してください。</div></div>';
     show(h);
     startClock();
     const b = document.getElementById('useBtn');
     if (b) b.onclick = () => confirmBox('<b>スタッフの前で押してください。</b><br>使用すると元に戻せません。<br>クーポンを使用しますか？', '使用する', async () => {
       try {
-        const d = await api({ action: 'use', c });
+        const d = await api({ action: 'use', cid: c });
         if (!d.ok) return showMsg(errorText(d.error));
         renderCoupon(c, d.coupon);
       } catch (e) { showMsg('通信エラーが発生しました。<br>もう一度開き直してください。'); }

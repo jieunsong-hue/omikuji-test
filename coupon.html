@@ -76,7 +76,7 @@
   const LIFF_ID = '2013197034-jxOzJY8f';   // ← 운영 이관 시 운영 LIFF ID로 교체
   const API_URL = 'https://script.google.com/macros/s/AKfycbxOKg7XqnvMnYVPxNAq1-Td9eqz60QoBqvgnjLTCiOY4nAtUrX83FjB7nCssX8G00NK/exec';
   const IMG_BASE = 'omk/';
-  const IMG_VER = '20261223d';                // 이미지 교체 시 숫자를 바꾸면 캐시가 갱신됨
+  const IMG_VER = '20261223f';                // 이미지 교체 시 숫자를 바꾸면 캐시가 갱신됨
 
   const $ = id => document.getElementById(id);
   // ===== POS 스캔용 바코드 (CODE128, 이벤트 추적용 0원 품목) =====
@@ -212,7 +212,8 @@
   }
 
   $('useBtn').onclick = () => {
-    $('bcWrap').innerHTML = barcodeHtml(current === 'daikichi' ? 'OMIKUJIDAIJ' : 'OMIKUJIOFFJ') + BC_STAFF;
+    // 바코드는 쿠폰 이미지에 들어 있으므로 팝업에서는 안내만 표시 (중복 스캔 방지)
+    $('bcWrap').innerHTML = '<div class="bc-staff">직원: 화면의 바코드를 POS로 스캔한 뒤 눌러 주세요</div>';
     $('confirm').classList.add('on');
   };
   $('cancelBtn').onclick = () => $('confirm').classList.remove('on');

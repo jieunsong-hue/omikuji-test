@@ -24,6 +24,12 @@
              display:flex; align-items:center; justify-content:center; gap:14px; font-size:13px; font-weight:700; }
   #expired .stamp { border:3px solid #C0262D; color:#C0262D; font-size:20px; font-weight:900; padding:4px 12px; border-radius:8px; transform:rotate(-6deg); }
   .hide { display:none !important; }
+  .bc { background:#fff; border:1px solid #E6D3B3; border-radius:10px; padding:8px 8px 4px; margin:0 0 10px; }
+  .bc svg { width:100%; height:64px; display:block; }
+  .bc-l { font-size:12px; font-weight:700; color:#48282B; margin-bottom:4px; text-align:left; }
+  .bc-t { font:600 12px/18px Menlo, Consolas, monospace; letter-spacing:2px; color:#333; }
+  .bc-staff { font-size:12px; font-weight:700; color:#C8314A; margin:0 0 12px; }
+
   /* 로딩·안내 메시지 */
   #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; }
   #msg .box { background:#FFFAF0; border:2px solid #CB9645; border-radius:20px; padding:28px 22px; max-width:340px; width:100%;
@@ -56,6 +62,7 @@
 <div class="modal" id="confirm">
   <div class="box">
     <div class="tag">スタッフ専用</div>
+    <div id="bcWrap"></div>
     <p>使用すると元に戻せません。<br>このクーポンを使用しますか？</p>
     <div class="row">
       <button class="ghost" id="cancelBtn">戻る</button>
@@ -72,6 +79,20 @@
   const IMG_VER = '20261223c';                // 이미지 교체 시 숫자를 바꾸면 캐시가 갱신됨
 
   const $ = id => document.getElementById(id);
+  // ===== POS 스캔용 바코드 (CODE128, 이벤트 추적용 0원 품목) =====
+  const BC = {"OMIKUJIOFFJ": "110100100001000111011010111011000110001000101011000111011011101110101101110001100010001010001110110100011000101000110001010110111000100111011001100011101011", "OMIKUJIDAIJ": "110100100001000111011010111011000110001000101011000111011011101110101101110001100010001010110001000101000110001100010001010110111000100111011001100011101011"};
+  function barcodeHtml(code, label) {
+    const b = BC[code]; if (!b) return '';
+    const q = 10, W = b.length + q * 2; let r = '';
+    for (let i = 0; i < b.length;) {
+      if (b[i] === '1') { let j = i; while (b[j] === '1') j++; r += '<rect x="' + (i + q) + '" y="0" width="' + (j - i) + '" height="60"/>'; i = j; } else i++;
+    }
+    return '<div class="bc">' + (label ? '<div class="bc-l">' + label + '</div>' : '')
+      + '<svg viewBox="0 0 ' + W + ' 60" preserveAspectRatio="none" shape-rendering="crispEdges"><rect width="' + W + '" height="60" fill="#fff"/><g fill="#000">' + r + '</g></svg>'
+      + '<div class="bc-t">' + code + '</div></div>';
+  }
+  const BC_STAFF = '<div class="bc-staff">직원: POS에서 바코드를 먼저 스캔한 뒤 눌러 주세요</div>';
+
   const stage = $('stage'), msg = $('msg');
   let clockTimer = null, current = null;
 
@@ -190,7 +211,10 @@
     }
   }
 
-  $('useBtn').onclick = () => $('confirm').classList.add('on');
+  $('useBtn').onclick = () => {
+    $('bcWrap').innerHTML = barcodeHtml(current === 'daikichi' ? 'OMIKUJIDAIJ' : 'OMIKUJIOFFJ') + BC_STAFF;
+    $('confirm').classList.add('on');
+  };
   $('cancelBtn').onclick = () => $('confirm').classList.remove('on');
   $('okBtn').onclick = async () => {
     const ok = $('okBtn');

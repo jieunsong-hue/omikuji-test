@@ -60,10 +60,17 @@
   .note em { font-style:normal; font-weight:800; color:#B01C2E; }
   .terms h3 { font-size:14.5px; color:var(--red2); margin:12px 0 4px; }
   .msg { font-size:16px; line-height:1.8; padding:10px 4px; text-align:center; color:var(--ink); }
+  .bc { background:#fff; border:1px solid #E6D3B3; border-radius:10px; padding:8px 8px 4px; margin:0 0 10px; }
+  .bc svg { width:100%; height:64px; display:block; }
+  .bc-l { font-size:12px; font-weight:700; color:#48282B; margin-bottom:4px; text-align:left; }
+  .bc-t { font:600 12px/18px Menlo, Consolas, monospace; letter-spacing:2px; color:#333; }
+  .bc-staff { font-size:12px; font-weight:700; color:#C8314A; margin:0 0 12px; }
   .modal { position:fixed; inset:0; background:rgba(60,20,20,.5); display:none; align-items:center; justify-content:center; padding:24px; }
   .modal.on { display:flex; }
   .modal .box { background:var(--cream); border:3px solid var(--gold); border-radius:20px; padding:24px 20px; max-width:360px; width:100%; text-align:center; }
   .modal p { font-size:16px; line-height:1.7; margin:0 0 20px; color:var(--ink); }
+  .modal .ctext { font-size:16px; line-height:1.7; margin:0 0 20px; color:var(--ink); }
+  .modal .box { max-height:92vh; overflow-y:auto; }
   .modal .btn { font-size:17px; padding:14px 10px; min-height:50px; }
   .row { display:flex; gap:10px; }
   .row .btn { flex:1; }
@@ -89,7 +96,7 @@
 
 <div class="modal" id="confirm">
   <div class="box">
-    <p id="confirmText"></p>
+    <div id="confirmText" class="ctext"></div>
     <div class="row">
       <button class="btn ghost" id="cancelBtn">戻る</button>
       <button class="btn" id="okBtn">OK</button>
@@ -168,6 +175,25 @@
     finally { ok.disabled = false; document.getElementById('confirm').classList.remove('on'); }
   };
 
+  // ===== POS 스캔용 바코드 (CODE128, 이벤트 추적용 0원 품목) =====
+  const BC = {"FUKUSET1J": "11010010000100011000101101110111010110001110110111011101101110100010001101000110111000101001110011010110111000110111101101100011101011", "FUKUSET2J": "11010010000100011000101101110111010110001110110111011101101110100010001101000110111000101100111001010110111000111101000101100011101011", "FUKUSET3J": "11010010000100011000101101110111010110001110110111011101101110100010001101000110111000101100101110010110111000100100110001100011101011", "FUKU10OFFJ": "1101001000010001100010110111011101011000111011011101110100111001101001110110010001110110100011000101000110001010110111000110011001101100011101011"};
+  function barcodeHtml(code, label) {
+    const b = BC[code]; if (!b) return '';
+    const q = 10, W = b.length + q * 2; let r = '';
+    for (let i = 0; i < b.length;) {
+      if (b[i] === '1') { let j = i; while (b[j] === '1') j++; r += '<rect x="' + (i + q) + '" y="0" width="' + (j - i) + '" height="60"/>'; i = j; } else i++;
+    }
+    return '<div class="bc">' + (label ? '<div class="bc-l">' + label + '</div>' : '')
+      + '<svg viewBox="0 0 ' + W + ' 60" preserveAspectRatio="none" shape-rendering="crispEdges"><rect width="' + W + '" height="60" fill="#fff"/><g fill="#000">' + r + '</g></svg>'
+      + '<div class="bc-t">' + code + '</div></div>';
+  }
+  const BC_STAFF = '<div class="bc-staff">직원: POS에서 바코드를 먼저 스캔한 뒤 눌러 주세요</div>';
+  // 예약 세트 표기(①②③)에서 세트 번호를 찾아 바코드로
+  function setBarcodes(bags) {
+    const map = { '①': 1, '②': 2, '③': 3 };
+    return (bags || []).map(t => { const m = String(t).match(/[①②③]/); return m ? barcodeHtml('FUKUSET' + map[m[0]] + 'J', esc(t)) : ''; }).join('');
+  }
+
   function startClock() {
     const el = document.getElementById('clock');
     if (!el) return;
@@ -222,7 +248,7 @@
     show(resvCard(it, true));
     startClock();
     const b = document.getElementById('pickBtn');
-    if (b) b.onclick = () => confirmBox('<b>スタッフにご提示ください。</b><br>押すと元に戻せません。<br>受け取り完了にしますか？', '受け取り完了', async () => {
+    if (b) b.onclick = () => confirmBox(setBarcodes(it.bags) + BC_STAFF + '<b>スタッフにご提示ください。</b><br>押すと元に戻せません。<br>受け取り完了にしますか？', '受け取り完了', async () => {
       try {
         const d = await api({ action: 'pickup', r: it.r });
         if (!d.ok) return d.item ? renderResv(d.item) : showMsg(errorText(d.error));
@@ -256,7 +282,7 @@
     show(h);
     startClock();
     const b = document.getElementById('useBtn');
-    if (b) b.onclick = () => confirmBox('<b>スタッフにご提示ください。</b><br>使用すると元に戻せません。<br>クーポンを使用しますか？', '使用する', async () => {
+    if (b) b.onclick = () => confirmBox(barcodeHtml('FUKU10OFFJ') + BC_STAFF + '<b>スタッフにご提示ください。</b><br>使用すると元に戻せません。<br>クーポンを使用しますか？', '使用する', async () => {
       try {
         const d = await api({ action: 'use', cid: c });
         if (!d.ok) return showMsg(errorText(d.error));

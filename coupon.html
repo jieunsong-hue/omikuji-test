@@ -2,74 +2,121 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>おみくじクーポン｜レディヤング薬局</title>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
-  :root { --navy:#16325C; --red:#C0262D; --green:#06C755; --gray:#64748B; --bg:#F4F7FC; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background:var(--bg); color:#1F2937; }
-  .wrap { max-width:440px; margin:0 auto; padding:20px 16px 40px; }
-  .brand { text-align:center; font-size:14px; color:var(--gray); margin-bottom:12px; }
-  .card { background:#fff; border-radius:20px; padding:24px 20px; box-shadow:0 4px 18px rgba(22,50,92,.08); text-align:center; }
-  .who { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:14px; }
-  .who img { width:40px; height:40px; border-radius:50%; object-fit:cover; background:#ddd; }
-  .who span { font-size:15px; font-weight:700; }
-  .fortune { font-size:64px; font-weight:900; color:var(--red); line-height:1.1; margin:6px 0 10px; }
-  .benefit { font-size:18px; font-weight:700; color:var(--navy); line-height:1.5; margin-bottom:14px; }
-  .meta { font-size:13px; color:var(--gray); margin-bottom:16px; }
-  .live { display:flex; align-items:center; justify-content:center; gap:8px; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--navy); background:#EEF4FC; border-radius:12px; padding:10px; margin-bottom:18px; }
-  .dot { width:12px; height:12px; border-radius:50%; background:var(--green); animation:pulse 1s infinite; }
-  @keyframes pulse { 0%,100% { transform:scale(.7); opacity:.5 } 50% { transform:scale(1.2); opacity:1 } }
-  .btn { width:100%; border:0; border-radius:14px; padding:16px; font-size:18px; font-weight:700; color:#fff; background:var(--green); }
-  .btn:disabled { background:#9CA3AF; }
-  .stamp { display:inline-block; border:4px solid var(--red); color:var(--red); font-size:28px; font-weight:900; padding:6px 18px; border-radius:10px; transform:rotate(-6deg); margin:6px 0 10px; }
-  .note { font-size:12px; color:var(--gray); line-height:1.6; margin-top:16px; text-align:left; }
-  .msg { font-size:16px; line-height:1.7; padding:20px 4px; }
-  .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; padding:24px; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; overflow:hidden; }
+  body { font-family:-apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color:#48282B;
+         background:linear-gradient(#FFDFE2, #FFD5DC 50%, #FFBECA); }
+  /* 디자인 원본 390×844 → 화면 크기에 맞춰 확대·축소 (스크롤 없음) */
+  #stage { position:absolute; left:50%; top:0; width:390px; height:844px; transform-origin:top center; display:none; }
+  #stage.on { display:block; }
+  #bg { position:absolute; inset:0; width:390px; height:844px; user-select:none; -webkit-user-drag:none; pointer-events:none; }
+  #clock { position:absolute; left:20px; width:154px; top:704px; font:700 18px/24px "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+           letter-spacing:.5px; color:#3B2A2B; font-variant-numeric:tabular-nums; text-align:center; }
+  #useBtn { position:absolute; left:165px; top:681px; width:187px; height:57px; border:0; padding:0; border-radius:29px;
+            background:transparent; cursor:pointer; }
+  #useBtn:active { background:rgba(80,0,0,.14); }
+  #usedAt { position:absolute; left:39px; top:698px; font:700 13.5px/22px -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color:#3B2A2B; }
+  #expired { position:absolute; left:28px; top:668px; width:334px; height:82px; background:#FFFAF0; border-radius:14px;
+             display:flex; align-items:center; justify-content:center; gap:14px; font-size:13px; font-weight:700; }
+  #expired .stamp { border:3px solid #C0262D; color:#C0262D; font-size:20px; font-weight:900; padding:4px 12px; border-radius:8px; transform:rotate(-6deg); }
+  .hide { display:none !important; }
+  /* 로딩·안내 메시지 */
+  #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; }
+  #msg .box { background:#FFFAF0; border:2px solid #CB9645; border-radius:20px; padding:28px 22px; max-width:340px; width:100%;
+              text-align:center; font-size:15px; line-height:1.8; font-weight:600; }
+  .spin { width:34px; height:34px; border:4px solid #F6C9D1; border-top-color:#C8314A; border-radius:50%; margin:0 auto; animation:sp 1s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg) } }
+  /* 확인 팝업 */
+  .modal { position:fixed; inset:0; background:rgba(40,10,15,.5); display:none; align-items:center; justify-content:center; padding:24px; z-index:10; }
   .modal.on { display:flex; }
-  .modal .box { background:#fff; border-radius:18px; padding:22px; max-width:360px; width:100%; text-align:center; }
-  .modal p { font-size:16px; line-height:1.6; margin:0 0 18px; }
+  .modal .box { background:#FFFAF0; border:2px solid #CB9645; border-radius:20px; padding:24px 20px; max-width:340px; width:100%; text-align:center; }
+  .modal p { font-size:16px; line-height:1.7; margin:0 0 18px; }
+  .modal .tag { display:inline-block; background:#C8314A; color:#fff; font-size:13px; font-weight:700; border-radius:20px; padding:2px 12px; margin-bottom:8px; }
   .row { display:flex; gap:10px; }
-  .row .btn { flex:1; }
-  .ghost { background:#E5E7EB; color:#1F2937; }
+  .row button { flex:1; height:52px; border:0; border-radius:26px; font-size:17px; font-weight:700; }
+  .ghost { background:#EFE3DA; color:#48282B; }
+  .red { background:linear-gradient(#E8394A, #C51F33); color:#fff; box-shadow:0 3px 0 #8E1424; }
+  .red:disabled { opacity:.6; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="brand">レディヤング薬局 ｜ LINE友だち限定お年玉イベント</div>
-  <div class="card" id="app"><div class="msg">読み込み中…</div></div>
+<div id="stage">
+  <img id="bg" alt="">
+  <div id="clock"></div>
+  <button id="useBtn" aria-label="使用する（スタッフ専用）"></button>
+  <div id="usedAt" class="hide"></div>
+  <div id="expired" class="hide"><span class="stamp">期限切れ</span><span id="expText"></span></div>
 </div>
+<div id="msg"><div class="box"><div class="spin"></div></div></div>
 
 <div class="modal" id="confirm">
   <div class="box">
-    <p><b>スタッフの前で押してください。</b><br>使用すると元に戻せません。<br>クーポンを使用しますか？</p>
+    <div class="tag">スタッフ専用</div>
+    <p>使用すると元に戻せません。<br>このクーポンを使用しますか？</p>
     <div class="row">
-      <button class="btn ghost" id="cancelBtn">戻る</button>
-      <button class="btn" id="okBtn">使用する</button>
+      <button class="ghost" id="cancelBtn">戻る</button>
+      <button class="red" id="okBtn">使用する</button>
     </div>
   </div>
 </div>
 
 <script>
-  // ===== 설정 [ ] =====
-  const LIFF_ID = '2013197034-jxOzJY8f';                       // LIFF ID
-  const API_URL = 'https://script.google.com/macros/s/AKfycbxOKg7XqnvMnYVPxNAq1-Td9eqz60QoBqvgnjLTCiOY4nAtUrX83FjB7nCssX8G00NK/exec'; // Apps Script 웹 앱 URL
+  // ===== 설정 =====
+  const LIFF_ID = '2013197034-jxOzJY8f';   // ← 운영 이관 시 운영 LIFF ID로 교체
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxOKg7XqnvMnYVPxNAq1-Td9eqz60QoBqvgnjLTCiOY4nAtUrX83FjB7nCssX8G00NK/exec';
+  const IMG_BASE = 'omk/';
+  const IMG_VER = '20261223';                // 이미지 교체 시 숫자를 바꾸면 캐시가 갱신됨
 
-  const app = document.getElementById('app');
-  let profile = null;
-  let clockTimer = null;
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), msg = $('msg');
+  let clockTimer = null, current = null;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   }
 
+  // 화면 맞춤: 390×844 디자인을 가로·세로 모두 들어가게 축소/확대
+  function fit() {
+    const s = Math.min(window.innerWidth / 390, window.innerHeight / 844);
+    stage.style.transform = 'translateX(-50%) scale(' + s + ')';
+    const top = Math.max(0, (window.innerHeight - 844 * s) / 2);
+    stage.style.top = top + 'px';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
   function showMsg(html) {
     if (clockTimer) clearInterval(clockTimer);
-    app.innerHTML = '<div class="msg">' + html + '</div>';
+    stage.classList.remove('on');
+    msg.classList.remove('hide');
+    msg.innerHTML = '<div class="box">' + html + '</div>';
   }
 
-  // Apps Script는 JSONP(GET)로 호출 — 브라우저의 교차 출처(CORS) 제한을 피함
+  function fortuneKey(f) {
+    f = String(f || '');
+    if (f.indexOf('大吉') >= 0) return 'daikichi';
+    if (f.indexOf('中吉') >= 0) return 'chukichi';
+    if (f.indexOf('小吉') >= 0) return 'shokichi';
+    if (f.indexOf('末吉') >= 0) return 'suekichi';
+    if (f.indexOf('吉') >= 0) return 'kichi';
+    return null;
+  }
+  const imgUrl = (key, used) => IMG_BASE + key + (used ? '_used' : '') + '.jpg?v=' + IMG_VER;
+  function preload(src) { const i = new Image(); i.src = src; }
+
+  function fmtUsed(s) {
+    s = String(s || '');
+    const m = s.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})[ T]+(\d{1,2}):(\d{2})/);
+    if (!m) return s;
+    const p = n => ('0' + n).slice(-2);
+    return m[1] + '/' + p(m[2]) + '/' + p(m[3]) + ' ' + p(m[4]) + ':' + m[5];
+  }
+
+  // Apps Script는 JSONP(GET)로 호출
   function api(action) {
     return new Promise((resolve, reject) => {
       const cb = '__omikuji_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
@@ -84,63 +131,54 @@
     });
   }
 
-  function whoHtml() {
-    if (!profile) return '';
-    const pic = profile.pictureUrl ? '<img src="' + esc(profile.pictureUrl) + '" alt="">' : '';
-    return '<div class="who">' + pic + '<span>' + esc(profile.displayName) + ' 様</span></div>';
-  }
-
   function render(d) {
     if (d.status === 'none') {
       return showMsg('このLINEアカウントのクーポンはありません。<br>おみくじを引いた<b>ご本人様のLINE</b>で開いてください。');
     }
-    if (d.status === 'auth_error' || d.status === 'error' || !d.fortune) {
+    const key = fortuneKey(d.fortune);
+    if (d.status === 'auth_error' || d.status === 'error' || !key) {
       return showMsg('確認できませんでした。<br>LINEアプリで開き直してください。');
     }
+    current = key;
+    const used = d.status === 'used';
+    const expired = d.status === 'expired';
+    const bg = $('bg');
+    bg.onload = () => { msg.classList.add('hide'); stage.classList.add('on'); fit(); };
+    bg.onerror = () => showMsg('画像を読み込めませんでした。<br>通信環境をご確認のうえ、開き直してください。');
+    bg.src = imgUrl(key, used);
+    bg.style.filter = expired ? 'grayscale(.6) opacity(.85)' : '';
 
-    let body = whoHtml()
-      + '<div class="fortune">' + esc(d.fortune) + '</div>'
-      + '<div class="benefit">' + esc(d.benefit) + '</div>';
-
-    if (d.status === 'used') {
-      body += '<div class="stamp">使用済み</div>'
-        + '<div class="meta">使用日時：' + esc(d.usedAt) + '</div>';
-    } else if (d.status === 'expired') {
-      body += '<div class="stamp">期限切れ</div>'
-        + '<div class="meta">有効期限：' + esc(d.useEnd) + 'まで</div>';
-    } else {
-      body += '<div class="meta">有効期限：' + esc(d.useEnd) + 'まで ・ お一人様1回</div>'
-        + '<div class="live"><span class="dot"></span><span id="clock"></span></div>'
-        + '<button class="btn" id="useBtn">使用する</button>';
-    }
-    body += '<div class="note">・ご本人様のLINEでのみ有効です。転送・スクリーンショットは無効です。<br>'
-      + '・「使用する」は店頭でスタッフの前で押してください。</div>';
+    $('clock').classList.toggle('hide', used || expired);
+    $('useBtn').classList.toggle('hide', used || expired);
+    $('usedAt').classList.toggle('hide', !used);
+    $('expired').classList.toggle('hide', !expired);
 
     if (clockTimer) clearInterval(clockTimer);
-    app.innerHTML = body;
-
-    const clock = document.getElementById('clock');
-    if (clock) {
+    if (used) {
+      $('usedAt').textContent = 'ご利用日時：' + fmtUsed(d.usedAt);
+    } else if (expired) {
+      $('expText').textContent = '有効期限：' + (d.useEnd || '') + 'まで';
+    } else {
+      preload(imgUrl(key, true));   // 사용 직후 화면을 바로 띄우기 위해 미리 받아둠
       const tick = () => {
-        clock.textContent = new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Seoul', hour12: false });
+        $('clock').textContent = new Date().toLocaleTimeString('ja-JP', { timeZone:'Asia/Seoul', hour12:false });
       };
       tick();
       clockTimer = setInterval(tick, 1000);
     }
-    const useBtn = document.getElementById('useBtn');
-    if (useBtn) useBtn.onclick = () => document.getElementById('confirm').classList.add('on');
   }
 
-  document.getElementById('cancelBtn').onclick = () => document.getElementById('confirm').classList.remove('on');
-  document.getElementById('okBtn').onclick = async () => {
-    const ok = document.getElementById('okBtn');
+  $('useBtn').onclick = () => $('confirm').classList.add('on');
+  $('cancelBtn').onclick = () => $('confirm').classList.remove('on');
+  $('okBtn').onclick = async () => {
+    const ok = $('okBtn');
     ok.disabled = true;
     try {
       const d = await api('use');
-      document.getElementById('confirm').classList.remove('on');
+      $('confirm').classList.remove('on');
       render(d);
     } catch (e) {
-      document.getElementById('confirm').classList.remove('on');
+      $('confirm').classList.remove('on');
       showMsg('通信エラーが発生しました。<br>もう一度開き直してください。');
     } finally {
       ok.disabled = false;
@@ -155,10 +193,8 @@
         return showMsg('このクーポンは<b>LINEアプリ</b>で開いてください。');
       }
       if (!liff.isLoggedIn()) { liff.login(); return; }
-      step = 'getProfile';
-      try { profile = await liff.getProfile(); } catch (e) { profile = null; }
       step = 'getIDToken';
-      if (!liff.getIDToken()) throw new Error('IDトークンがありません（LIFFのScopeにopenidが必要）');
+      if (!liff.getIDToken()) throw new Error('IDトークンがありません');
       step = 'API通信';
       render(await api('get'));
     } catch (e) {

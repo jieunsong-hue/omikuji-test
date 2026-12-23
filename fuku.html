@@ -195,10 +195,10 @@
       h += '<div class="live"><span class="dot"></span><span id="clock"></span></div>';
       if (it.canPickup) {
         h += '<button class="btn go" id="pickBtn">受け取り完了</button>'
-          + '<div class="note"><ul><li>・店頭でお支払い後、<em>スタッフの前で</em>押してください。</li><li>・押すと元に戻せません。</li></ul></div>';
+          + '<div class="note"><ul><li>・店頭でお支払い後、この画面を<em>スタッフにご提示</em>ください。</li><li>・押すと元に戻せません。</li></ul></div>';
       } else {
         h += '<button class="btn" disabled>受け取り完了</button>'
-          + '<div class="info">お受け取りは<b>2027年1月1日〜1月31日</b>です。<br>ご来店時にこの画面をスタッフにお見せください。</div>';
+          + '<div class="info">お受け取りは<b>2027年1月1日〜1月31日</b>です。<br>ご来店時にこの画面をスタッフにご提示ください。</div>';
       }
       if (it.has3) h += '<div class="info">③ハリツヤ美肌福袋をお受け取り後、LINEに10％OFFクーポンをお送りします。</div>';
     }
@@ -222,7 +222,7 @@
     show(resvCard(it, true));
     startClock();
     const b = document.getElementById('pickBtn');
-    if (b) b.onclick = () => confirmBox('<b>スタッフの前で押してください。</b><br>押すと元に戻せません。<br>受け取り完了にしますか？', '受け取り完了', async () => {
+    if (b) b.onclick = () => confirmBox('<b>スタッフにご提示ください。</b><br>押すと元に戻せません。<br>受け取り完了にしますか？', '受け取り完了', async () => {
       try {
         const d = await api({ action: 'pickup', r: it.r });
         if (!d.ok) return d.item ? renderResv(d.item) : showMsg(errorText(d.error));
@@ -252,11 +252,11 @@
     }
     if (cp.terms && cp.terms.length) h += '<div class="terms" style="text-align:left"><h3>10％OFFクーポンについて</h3><div class="note" style="margin-top:0"><ul>'
       + cp.terms.map(t => '<li>・' + esc(t) + '</li>').join('') + '</ul></div></div>';
-    h += '<hr class="dash" style="margin-top:16px"><div class="note"><ul><li>・ご本人様のLINEでのみ有効です。転送・スクリーンショットは無効です。</li><li>・「使用する」は店頭でスタッフの前で押してください。</li></ul></div></div>';
+    h += '<hr class="dash" style="margin-top:16px"><div class="note"><ul><li>・ご本人様のLINEでのみ有効です。転送・スクリーンショットは無効です。</li><li>・ご利用の際は、この画面をスタッフにご提示ください。</li></ul></div></div>';
     show(h);
     startClock();
     const b = document.getElementById('useBtn');
-    if (b) b.onclick = () => confirmBox('<b>スタッフの前で押してください。</b><br>使用すると元に戻せません。<br>クーポンを使用しますか？', '使用する', async () => {
+    if (b) b.onclick = () => confirmBox('<b>スタッフにご提示ください。</b><br>使用すると元に戻せません。<br>クーポンを使用しますか？', '使用する', async () => {
       try {
         const d = await api({ action: 'use', cid: c });
         if (!d.ok) return showMsg(errorText(d.error));

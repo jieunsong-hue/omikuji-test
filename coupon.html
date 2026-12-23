@@ -69,7 +69,7 @@
   const LIFF_ID = '2013197034-jxOzJY8f';   // ← 운영 이관 시 운영 LIFF ID로 교체
   const API_URL = 'https://script.google.com/macros/s/AKfycbxOKg7XqnvMnYVPxNAq1-Td9eqz60QoBqvgnjLTCiOY4nAtUrX83FjB7nCssX8G00NK/exec';
   const IMG_BASE = 'omk/';
-  const IMG_VER = '20261223b';                // 이미지 교체 시 숫자를 바꾸면 캐시가 갱신됨
+  const IMG_VER = '20261223c';                // 이미지 교체 시 숫자를 바꾸면 캐시가 갱신됨
 
   const $ = id => document.getElementById(id);
   const stage = $('stage'), msg = $('msg');
@@ -207,6 +207,20 @@
     }
   };
 
+  // LINE이 예전에 열어둔 창을 다시 보여줄 때(최소화 복귀 등) 최신 상태로 다시 불러옴
+  let started = false, refreshing = false;
+  async function refresh() {
+    if (!started || refreshing || $('confirm').classList.contains('on')) return;
+    refreshing = true;
+    try {
+      if (tokenExpired() && relogin()) return;
+      render(await api('get'));
+    } catch (e) { /* 실패 시 현재 화면 유지 */ }
+    finally { refreshing = false; }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) refresh(); });
+
   (async () => {
     let step = 'liff.init';
     try {
@@ -220,6 +234,7 @@
       if (!liff.getIDToken()) throw new Error('IDトークンがありません');
       step = 'API通信';
       render(await api('get'));
+      started = true;
     } catch (e) {
       showMsg('読み込みに失敗しました。<br>LINEアプリで開き直してください。'
         + '<div style="margin-top:14px;font-size:12px;color:#94A3B8;word-break:break-all">[' + esc(step) + '] '

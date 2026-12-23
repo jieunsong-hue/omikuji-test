@@ -108,6 +108,25 @@
   const imgUrl = (key, used) => IMG_BASE + key + (used ? '_used' : '') + '.jpg?v=' + IMG_VER;
   function preload(src) { const i = new Image(); i.src = src; }
 
+  // 로그인 토큰(유효 1시간)이 만료되었으면 다시 로그인 — 같은 화면에서 1회만 시도
+  function tokenExpired() {
+    try {
+      const t = liff.getIDToken(); if (!t) return true;
+      const b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const exp = JSON.parse(decodeURIComponent(escape(atob(b)))).exp;
+      return !exp || exp * 1000 < Date.now() + 60000;
+    } catch (e) { return false; }
+  }
+  function relogin() {
+    let tried = false;
+    try { tried = sessionStorage.getItem('omk_relogin') === '1'; sessionStorage.setItem('omk_relogin', '1'); } catch (e) { tried = true; }
+    if (tried) return false;
+    showMsg('<div class="spin"></div>');
+    liff.logout();
+    liff.login({ redirectUri: location.href });
+    return true;
+  }
+
   function fmtUsed(s) {
     s = String(s || '');
     const m = s.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})[ T]+(\d{1,2}):(\d{2})/);
@@ -136,9 +155,12 @@
       return showMsg('このLINEアカウントのクーポンはありません。<br>おみくじを引いた<b>ご本人様のLINE</b>で開いてください。');
     }
     const key = fortuneKey(d.fortune);
+    if (d.status === 'auth_error' && relogin()) return;
     if (d.status === 'auth_error' || d.status === 'error' || !key) {
-      return showMsg('確認できませんでした。<br>LINEアプリで開き直してください。');
+      return showMsg('確認できませんでした。<br>LINEアプリで開き直してください。'
+        + '<div style="margin-top:12px;font-size:11px;color:#B59AA0">[' + esc(d.status || '-') + ']</div>');
     }
+    try { sessionStorage.removeItem('omk_relogin'); } catch (e) {}
     current = key;
     const used = d.status === 'used';
     const expired = d.status === 'expired';
@@ -194,6 +216,7 @@
       }
       if (!liff.isLoggedIn()) { liff.login(); return; }
       step = 'getIDToken';
+      if (tokenExpired() && relogin()) return;
       if (!liff.getIDToken()) throw new Error('IDトークンがありません');
       step = 'API通信';
       render(await api('get'));

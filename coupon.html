@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>おみくじクーポン｜レディヤング薬局</title>
+<link rel="preload" as="image" href="omk/loading.webp?v=20261224">
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -39,6 +40,9 @@
               text-align:center; font-size:15px; line-height:1.8; font-weight:600; }
   .spin { width:34px; height:34px; border:4px solid #F6C9D1; border-top-color:#C8314A; border-radius:50%; margin:0 auto; animation:sp 1s linear infinite; }
   @keyframes sp { to { transform:rotate(360deg) } }
+  /* 로딩: 루디 애니메이션 (omk/loading.webp) */
+  #msg .box.load { background:none; border:0; padding:0; }
+  .loader { width:180px; height:180px; display:block; margin:0 auto; }
   /* 확인 팝업 */
   .modal { position:fixed; inset:0; background:rgba(40,10,15,.5); display:none; align-items:center; justify-content:center; padding:24px; z-index:10; }
   .modal.on { display:flex; }
@@ -61,7 +65,7 @@
   <div id="usedAt" class="hide"></div>
   <div id="expired" class="hide"><span class="stamp">期限切れ</span><span id="expText"></span></div>
 </div>
-<div id="msg"><div class="box"><div class="spin"></div></div></div>
+<div id="msg"><div class="box load"><img class="loader" src="omk/loading.webp?v=20261224" alt="読み込み中"></div></div>
 
 <div class="modal" id="confirm">
   <div class="box">
@@ -126,6 +130,10 @@
     msg.classList.remove('hide');
     msg.innerHTML = '<div class="box">' + html + '</div>';
   }
+  function showLoading() {
+    showMsg('<img class="loader" src="omk/loading.webp?v=20261224" alt="読み込み中">');
+    msg.firstChild.classList.add('load');
+  }
 
   function fortuneKey(f) {
     f = String(f || '');
@@ -152,7 +160,7 @@
     let tried = false;
     try { tried = sessionStorage.getItem('omk_relogin') === '1'; sessionStorage.setItem('omk_relogin', '1'); } catch (e) { tried = true; }
     if (tried) return false;
-    showMsg('<div class="spin"></div>');
+    showLoading();
     liff.logout();
     liff.login({ redirectUri: location.href });
     return true;
